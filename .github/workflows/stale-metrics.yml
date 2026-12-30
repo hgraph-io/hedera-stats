@@ -1,0 +1,31 @@
+name: Stale metrics
+
+on:
+  schedule:
+    - cron: "30 * * * *" # the hourly loader starts at minute 1
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency: stale-metrics
+
+jobs:
+  check:
+    name: Check for metrics that stopped updating
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check
+        env:
+          HGRAPH_API_KEY: ${{ secrets.HGRAPH_API_KEY }}
+        # Not a pipe: a failed check must stop here, not look like an empty list.
+        run: |
+          monitoring/check-stale-metrics.sh > stale.txt
+          cat stale.txt
+      - name: Update the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: monitoring/update-issue.sh < stale.txt
