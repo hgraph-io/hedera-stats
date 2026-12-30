@@ -166,6 +166,15 @@ never edit an applied migration.
 Apply it: `docker compose run --rm --build <mainnet|testnet>` (`--build` re-bakes
 the new file into the image; already-applied migrations are skipped).
 
+### Migration CI
+
+Every pull request runs `ci/test-migrations.sh` (`.github/workflows/migrations.yml`): it
+applies both migration sets to an empty Postgres with `migrate.sh`, then runs them again to
+check nothing is applied twice. Run it locally with Docker before pushing. If a migration
+reads a mirror-node or indexer table or column the check does not have, add it to
+`ci/setup.sql` with its production type. The tables are empty, so the check does not
+prove that a metric's numbers are right, and it does not call plpgsql loaders.
+
 ### Testing Metric Functions
 
 ```sql
