@@ -2,9 +2,16 @@
 # the slim runner image, applies pending migrations to the target network's
 # database over the Unix socket, and exits (restart: "no").
 #
+# Rebuild after every git pull, since the migrations are baked into the image. Plain `up`
+# is not enough: podman-compose reuses the old image and skips new migrations.
+#   docker compose build mainnet
+#
 # Deploy (ecosystem set, then the public-schema matview set):
 #   docker compose run --rm mainnet         &&  docker compose run --rm mainnet-public
 #   docker compose run --rm testnet         &&  docker compose run --rm testnet-public
+#
+# Or rebuild and run every service below in one step:
+#   docker compose up --build --force-recreate
 #
 # The *-public services apply src/public-migrations as the <db>_owner role (owns
 # the public schema, which ecosystem_owner can't write) and track separately in

@@ -73,7 +73,7 @@ over the host Postgres socket, then exits:
 
 ```bash
 cp .env.example .env             # set POSTGRES_UID=$(id -u postgres) (26 RHEL, 999 Debian)
-docker compose build             # build the runner image once
+docker compose build mainnet     # rebuild after every git pull: migrations are baked in
 docker compose run --rm mainnet  # → 5433 / hedera_mainnet
 docker compose run --rm testnet  # → 5432 / hedera_testnet
 ```
@@ -92,7 +92,8 @@ superuser before migrations run, are NOT managed here: the `timestamp9` and
 `http` extensions, and the logical replication subscription that populates the
 mirror-node tables.
 
-Deploy with `docker compose run --rm <mainnet|testnet>` — a one-shot container
+Deploy with `git pull`, `docker compose build mainnet` (both networks share the
+image), then `docker compose run --rm <mainnet|testnet>` — a one-shot container
 that connects over the Unix socket (peer auth as the host postgres UID, no
 password) and owns objects as the `hedera_<net>_ecosystem_owner` group role via
 `PGOPTIONS`. mainnet → 5433/`hedera_mainnet`; testnet → 5432/`hedera_testnet`.
@@ -163,8 +164,13 @@ subscriber. Cron drives metric loading and belongs on the **publisher**.
 To change an existing object, add a NEW migration that `CREATE OR REPLACE`s it —
 never edit an applied migration.
 
-Apply it: `docker compose run --rm --build <mainnet|testnet>` (`--build` re-bakes
-the new file into the image; already-applied migrations are skipped).
+Apply it: `docker compose build mainnet`, then `docker compose run --rm <mainnet|testnet>`
+(already-applied migrations are skipped). Look for `apply NNN-<name>.sql` in the output.
+To update every network on a server at once, use `docker compose up --build --force-recreate`
+after `git pull` (add a service name to limit it). Never suggest `up` without `--build`, or
+`run --build`: the servers use podman-compose, where plain `up` reuses the old image and
+skips new migrations, and older versions reject `run --build`.
+Metrics are computed on the publisher, so a metric change has to be applied there.
 
 ### Migration CI
 
