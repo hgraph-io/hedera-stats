@@ -50,7 +50,8 @@ applies pending migrations to a network's database over the host Postgres socket
 then exits. Objects are owned by the per-network `ecosystem_owner` role.
 
 ```bash
-docker compose build               # build the runner image once
+git pull                           # get the latest migrations
+docker compose build mainnet       # rebuild the image every time: migrations are baked in
 docker compose run --rm mainnet    # → 5433 / hedera_mainnet
 docker compose run --rm testnet    # → 5432 / hedera_testnet
 ```
@@ -60,8 +61,21 @@ container runs as the host postgres UID (peer auth). Set `POSTGRES_UID` in `.env
 to `id -u postgres` (26 on RHEL/Fedora, 999 on Debian) — it must match or peer
 auth fails. On SELinux-enforcing hosts the compose file already disables label
 confinement so the container can reach the host socket. Re-running is safe —
-already-applied migrations are skipped. After adding a migration, pass `--build`
-so the new file is baked into the image (`docker compose run --rm --build mainnet`).
+already-applied migrations are skipped. A new migration prints `apply NNN-<name>.sql`.
+If the output stops at an older number, the image is out of date: pull and build again.
+
+To update everything on a server in one step (mainnet, testnet and their public-schema
+sets), pull and then rebuild with `up`. Add a service name, such as `mainnet`, to run only
+that one:
+
+```bash
+git pull
+docker compose up --build --force-recreate
+```
+
+Do not use `docker compose up` without `--build`, or `run --build`. The servers use
+podman-compose, where plain `up` reuses the existing image and skips new migrations, and
+`run` in older versions (such as 1.0.6) rejects `--build`.
 
 To run outside Docker, invoke the runner directly with libpq vars:
 
