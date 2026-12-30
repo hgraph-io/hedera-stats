@@ -28,8 +28,16 @@
 -- counted, but is now normal for some hours (59 of 720 in the window above).
 --
 -- Stored rows are NOT rewritten: the loaders only move forward from max(upper). To correct
--- history, run this by hand on the publisher, once per name, in bounded chunks (each row
--- rescans its own period). It updates rows in place, so ranges and keys do not change:
+-- history, run these steps by hand on the publisher.
+--
+-- 1. Check that the table can publish updates. If this returns 'd' and the table has no
+--    primary key (001 does not give it one), Postgres refuses steps 2 and 3. Setting
+--    "alter table ecosystem.metric replica identity full" allows them.
+--
+--   select relreplident from pg_class where oid = 'ecosystem.metric'::regclass;
+--
+-- 2. Recompute the totals, once per name, in bounded chunks (each row rescans its own
+--    period). Rows are updated in place, so ranges and keys do not change.
 --
 --   update ecosystem.metric m
 --   set total = coalesce((
@@ -41,6 +49,13 @@
 --   and m.period = 'day'
 --   and lower(m.timestamp_range) >= '2026-10-01'::timestamp::timestamp9::bigint
 --   and lower(m.timestamp_range) <  '2026-11-01'::timestamp::timestamp9::bigint;
+--
+-- 3. Step 2 stores 0 where a period no longer has any accounts. The loaders write no row
+--    for such a period, so remove those rows to match.
+--
+--   delete from ecosystem.metric
+--   where name in ('active_developer_accounts', 'active_retail_accounts')
+--   and total = 0;
 
 BEGIN;
 
