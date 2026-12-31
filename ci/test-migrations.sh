@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Applies every migration to an empty database with the real runner, using the same roles
 # as production, then runs it again to check that nothing is applied twice.
-# Runs on every pull request. To run it locally (needs Docker): ci/test-migrations.sh
+# Runs on pull requests that change the migrations or this check. To run it locally (needs Docker): ci/test-migrations.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

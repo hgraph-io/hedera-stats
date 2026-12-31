@@ -174,7 +174,8 @@ Metrics are computed on the publisher, so a metric change has to be applied ther
 
 ### Migration CI
 
-Every pull request runs `ci/test-migrations.sh` (`.github/workflows/migrations.yml`): it
+Pull requests that change `src/migrations/`, `src/public-migrations/`, `ci/` or the workflow
+itself run `ci/test-migrations.sh` (`.github/workflows/migrations.yml`): it
 applies both migration sets to an empty Postgres with `migrate.sh`, then runs them again to
 check nothing is applied twice. Run it locally with Docker before pushing. If a migration
 reads a mirror-node or indexer table or column the check does not have, add it to
