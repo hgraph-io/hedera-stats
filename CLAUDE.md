@@ -209,6 +209,14 @@ CALL ecosystem.load_metrics_day();
 CALL ecosystem.load_metrics_init();
 ```
 
+### Stale metric check
+
+`.github/workflows/stale-metrics.yml` runs every hour and keeps one GitHub issue listing the
+metrics that have stopped updating on mainnet or testnet. It reads the public API, so it covers
+the loaders and replication, but not the Postgres logs. New metrics are included automatically.
+A metric that writes no row when nothing happened needs a longer limit in
+`monitoring/stale-metrics.jq`.
+
 ### Debugging
 
 ```sql
