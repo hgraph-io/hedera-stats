@@ -1,9 +1,17 @@
 name: Migrations
 
+# Only runs when something the check uses has changed. If this check is ever made required
+# on main, filter inside the job instead: a required check skipped here blocks the merge.
 on:
   pull_request:
+    paths: &paths
+      - 'src/migrations/**'
+      - 'src/public-migrations/**'
+      - 'ci/**'
+      - '.github/workflows/migrations.yml'
   push:
     branches: [main]
+    paths: *paths
 
 permissions:
   contents: read
